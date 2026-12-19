@@ -37,6 +37,9 @@
     <a data-view="upload">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
       <span class="lbl">Upload</span></a>
+    <a data-view="statements">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>
+      <span class="lbl">Statements</span></a>
 
     <div class="foot">FY 2026-27 · live</div>
   </nav>
@@ -113,6 +116,14 @@
         <div class="note"><b>Each file uploads to Supabase</b> (the <code>statements</code> store) and is marked
         <i>pending</i>. The PC engine then parses &amp; sorts it, and the data screens fill automatically.</div>
       </div></div>
+    </section>
+
+    <!-- STATEMENTS -->
+    <section class="view" id="v-statements">
+      <div class="panel">
+        <header><h2>Statement library</h2><span class="hint" id="stmtCount">Every stored statement — click to open</span></header>
+        <div class="body" id="stmtList"><div class="empty">Loading…</div></div>
+      </div>
     </section>
 
   </main>

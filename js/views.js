@@ -185,13 +185,57 @@ function exportWorkbook(){
   XLSX.writeFile(wb, `CC_Mastersheet_${d}.xlsx`);
 }
 
+/* ---------- STATEMENTS library ---------- */
+function prettySize(b){ b=Number(b)||0; return b>=1048576?(b/1048576).toFixed(1)+' MB':(b/1024).toFixed(0)+' KB'; }
+async function openStatement(path, btn){
+  const old=btn.textContent; btn.textContent='Opening…'; btn.disabled=true;
+  try{
+    const { data, error }=await sb.storage.from('statements').createSignedUrl(path, 3600);
+    if(error) throw error;
+    window.open(data.signedUrl, '_blank');
+  }catch(e){ alert('Could not open: '+(e.message||e)); }
+  btn.textContent=old; btn.disabled=false;
+}
+async function renderStatements(){
+  const host=document.getElementById('stmtList');
+  host.innerHTML='<div class="empty">Loading…</div>';
+  try{
+    const root=await sb.storage.from('statements').list('',{limit:1000,sortBy:{column:'name',order:'asc'}});
+    if(root.error) throw root.error;
+    const entries=root.data||[];
+    const folders=entries.filter(o=>o.id===null);
+    const rootFiles=entries.filter(o=>o.id!==null);
+    const groups=[];
+    for(const f of folders){
+      const sub=await sb.storage.from('statements').list(f.name,{limit:1000,sortBy:{column:'name',order:'asc'}});
+      groups.push([f.name,(sub.data||[]).filter(o=>o.id!==null).map(o=>({...o,path:f.name+'/'+o.name}))]);
+    }
+    if(rootFiles.length) groups.unshift(['Uploaded',rootFiles.map(o=>({...o,path:o.name}))]);
+    const total=groups.reduce((n,g)=>n+g[1].length,0);
+    document.getElementById('stmtCount').textContent=total?`${total} statement${total>1?'s':''} stored — click to open`:'No statements yet';
+    if(!total){ host.innerHTML='<div class="empty">No statements stored yet. Upload one from the Upload page.</div>'; return; }
+    host.innerHTML=groups.filter(g=>g[1].length).map(([name,files])=>`
+      <div class="stmtgrp"><div class="stmtgrp-h">${name} <small>${files.length}</small></div>
+      ${files.map(f=>`<div class="stmtrow">
+        <div class="stmtname">${f.name}</div>
+        <div class="stmtmeta mono">${prettySize(f.metadata&&f.metadata.size)} · ${String(f.created_at||'').slice(0,10)}</div>
+        <button class="btn sm" data-path="${encodeURIComponent(f.path)}">Open</button>
+      </div>`).join('')}</div>`).join('');
+    host.querySelectorAll('button[data-path]').forEach(b=>
+      b.onclick=()=>openStatement(decodeURIComponent(b.dataset.path), b));
+  }catch(e){
+    host.innerHTML='<div class="empty">Could not load statements: '+(e.message||e)+'</div>';
+  }
+}
+
 /* ---------- nav ---------- */
 const TITLES={
   review:['Review & sort','Confirm the category once per merchant — it applies to every matching line.'],
   coverage:['Statement coverage','Which card-months we have, and which are missing.'],
   reconcile:['Reconcile','Spend vs payments per card, net to net.'],
   transactions:['Transactions','Every sorted line. Filter by card or category.'],
-  upload:['Upload statements','Drop any card statement — the engine sorts it into the worksheet.']
+  upload:['Upload statements','Drop any card statement — the engine sorts it into the worksheet.'],
+  statements:['Statement library','Every statement stored in the app — click any to open or download.']
 };
 function go(view){
   document.querySelectorAll('.rail a').forEach(a=>a.classList.toggle('on',a.dataset.view===view));
@@ -201,6 +245,7 @@ function go(view){
   if(view==='coverage')renderCoverage();
   if(view==='reconcile')renderReconcile();
   if(view==='transactions')renderTx();
+  if(view==='statements')renderStatements();
 }
 
 /* ---------- init ---------- */

@@ -145,3 +145,16 @@ code{background:var(--cream);padding:1px 6px;border-radius:5px;font-family:var(-
 .rail .foot #logoutBtn{background:transparent;border:1px solid rgba(255,255,255,.18);color:#b7c4db;
   border-radius:8px;padding:6px 10px;font-size:11px;font-weight:600;width:100%}
 .rail .foot #logoutBtn:hover{background:var(--navy2);color:#fff}
+
+/* ---------- Statement library ---------- */
+.empty{padding:28px 18px;color:var(--muted);font-size:13.5px;text-align:center}
+.btn.sm{padding:6px 14px;font-size:12.5px;border-radius:8px}
+.stmtgrp{border-bottom:1px solid var(--line2)}
+.stmtgrp:last-child{border-bottom:0}
+.stmtgrp-h{padding:12px 18px 6px;font-weight:700;font-size:12px;letter-spacing:.04em;
+  text-transform:uppercase;color:var(--muted)}
+.stmtgrp-h small{color:var(--gold);font-weight:700;margin-left:6px}
+.stmtrow{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:14px;
+  padding:11px 18px;border-top:1px solid var(--line2)}
+.stmtname{font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stmtmeta{color:var(--muted);font-size:12px;white-space:nowrap}
