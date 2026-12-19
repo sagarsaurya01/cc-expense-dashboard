@@ -114,12 +114,14 @@ function renderCoverage(){
 function renderReconcile(){
   const rows=monthRows();
   const by={};
-  rows.forEach(r=>{(by[r.card]=by[r.card]||{db:0,cr:0,n:0,name:r.sub2||''}).db+=Number(r.db)||0;
-    by[r.card].cr+=Number(r.cr)||0; by[r.card].n++;});
+  rows.forEach(r=>{const o=(by[r.card]=by[r.card]||{db:0,cr:0,n:0,cats:{}});
+    o.db+=Number(r.db)||0; o.cr+=Number(r.cr)||0; o.n++;
+    const c=r.sub1||r.sub2; if(c && Number(r.db)>0) o.cats[c]=(o.cats[c]||0)+(Number(r.db)||0);});
+  const topCat=o=>{const e=Object.entries(o.cats).sort((a,b)=>b[1]-a[1])[0]; return e?e[0]:'—';};
   const list=Object.entries(by).sort((a,b)=>b[1].db-a[1].db);
   document.getElementById('reconBody').innerHTML=list.map(([card,v])=>{
     const net=v.db-v.cr;
-    return `<tr><td><span class="pill">${card}</span></td><td>${v.name||''}</td>
+    return `<tr><td><span class="pill">${card}</span></td><td>${topCat(v)}</td>
       <td class="num">${fmt2(v.db)}</td><td class="num cr">${v.cr?fmt2(v.cr):'—'}</td>
       <td class="num net" style="color:${net>=0?'var(--ink)':'var(--green)'}">${fmt2(net)}</td>
       <td class="num">${v.n}</td></tr>`;}).join('');
@@ -259,9 +261,13 @@ async function init(){
   const cards=[...new Set(ALL.map(r=>r.card))].sort();
   const cats=[...new Set(ALL.map(r=>r.sub1).filter(Boolean))].sort();
   opt('fMonth',months,'All months'); opt('fCard',cards,'All cards'); opt('fCat',cats,'All categories');
-  document.getElementById('fMonth').onchange=e=>{MONTH=e.target.value;renderReview();
-    if(document.getElementById('v-reconcile').classList.contains('on'))renderReconcile();
-    if(document.getElementById('v-transactions').classList.contains('on'))renderTx();};
+  document.getElementById('fMonth').onchange=e=>{MONTH=e.target.value;
+    renderReview();                                   // always refreshes the top KPI cards
+    const on=document.querySelector('.view.on');
+    const id=on?on.id.replace('v-',''):'';
+    if(id==='reconcile')renderReconcile();
+    if(id==='transactions')renderTx();
+    if(id==='coverage')renderCoverage();};
   document.getElementById('fCard').onchange=e=>{TX.card=e.target.value;renderTx();};
   document.getElementById('fCat').onchange =e=>{TX.cat =e.target.value;renderTx();};
   document.querySelectorAll('.rail a').forEach(a=>a.onclick=()=>go(a.dataset.view));
