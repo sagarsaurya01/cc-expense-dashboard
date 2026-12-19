@@ -34,7 +34,9 @@ function renderReview(){
     const key=merchantKey(r.merchant); (groups[key]=groups[key]||[]).push(r); });
   const list=Object.entries(groups)
     .map(([key,rs])=>({key,rs,total:sum(rs,'db'),cnt:rs.length,cat:REVIEWED[key]||guessCat(rs),
-       conf: rs.length>=4?'hi':(rs.length>=2?'mid':'lo')}))
+       conf: rs.length>=4?'hi':(rs.length>=2?'mid':'lo'),
+       cards:[...new Set(rs.map(r=>r.card).filter(Boolean))],
+       months:[...new Set(rs.map(r=>r.month).filter(Boolean))].sort((a,b)=>monthKey(a)-monthKey(b))}))
     .sort((a,b)=>(!!REVIEWED[a.key]-!!REVIEWED[b.key]) || b.total-a.total);
 
   const pending=list.filter(g=>!REVIEWED[g.key]).length;
@@ -47,9 +49,12 @@ function renderReview(){
   el.innerHTML=list.map(g=>{
     const opts=CATS.map(c=>`<option ${c===g.cat?'selected':''}>${c}</option>`).join('');
     const ex=g.rs[0].merchant;
+    const cardTags=g.cards.map(c=>`<span class="cpill">${c}</span>`).join('');
+    const monTags=MONTH?'':g.months.map(m=>`<span class="mpill">${m}</span>`).join('');
     return `<div class="mrow ${REVIEWED[g.key]?'done':''}" data-key="${g.key}">
-      <div class="mname"><span class="conf ${g.conf}"></span>${g.key}
-        <small title="${ex}">${ex}</small></div>
+      <div class="mname"><span class="conf ${g.conf}"></span>
+        <div class="mn-text">${g.key} <small title="${ex}">${ex}</small>
+          <div class="mmeta">${cardTags}${monTags}</div></div></div>
       <div class="cnt">${g.cnt}×</div>
       <div class="amt">${fmt2(g.total)}</div>
       <select class="selCat">${opts}</select>

@@ -166,3 +166,12 @@ code{background:var(--cream);padding:1px 6px;border-radius:5px;font-family:var(-
 .txtotals .red{color:var(--red)} .txtotals .green{color:var(--green)}
 .cov .cell.have{cursor:pointer;transition:transform .08s,box-shadow .08s}
 .cov .cell.have:hover{transform:translateY(-1px);box-shadow:0 2px 8px rgba(15,34,66,.22)}
+
+/* ---------- Review row: card + month tags ---------- */
+.mrow .mname{align-items:flex-start}
+.mrow .mn-text{display:flex;flex-direction:column}
+.mmeta{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}
+.cpill{font-family:var(--mono);font-size:10.5px;font-weight:700;color:var(--navy);
+  background:#eef1f7;border:1px solid #dde3ee;border-radius:6px;padding:2px 7px}
+.mpill{font-size:10.5px;font-weight:600;color:var(--gold);
+  background:var(--gold-soft);border:1px solid #efdcae;border-radius:6px;padding:2px 7px}
