@@ -103,11 +103,22 @@ function renderCoverage(){
     h+=`<tr><td class="card">${c}</td>`;
     months.forEach(m=>{
       const n=ALL.filter(r=>r.card===c&&r.month===m).length;
-      h+=`<td><div class="cell ${n?'have':'none'}" title="${c} ${m}: ${n} rows">${n||''}</div></td>`;
+      const clk=n?`data-card="${c}" data-month="${m}"`:'';
+      h+=`<td><div class="cell ${n?'have':'none'}" ${clk} title="${c} ${m}: ${n} rows — click to open">${n||''}</div></td>`;
     });
     h+='</tr>';
   });
-  document.getElementById('covGrid').innerHTML=h+'</tbody></table>';
+  const grid=document.getElementById('covGrid');
+  grid.innerHTML=h+'</tbody></table>';
+  grid.querySelectorAll('.cell.have').forEach(cell=>
+    cell.onclick=()=>openCardMonth(cell.dataset.card, cell.dataset.month));
+}
+function openCardMonth(card, month){
+  MONTH=month; TX.card=card; TX.cat='';
+  const fm=document.getElementById('fMonth'); if(fm) fm.value=month;
+  const fc=document.getElementById('fCard'); if(fc) fc.value=card;
+  const fcat=document.getElementById('fCat'); if(fcat) fcat.value='';
+  go('transactions');
 }
 
 /* ---------- RECONCILE ---------- */
@@ -139,6 +150,11 @@ function renderTx(){
     <td>${r.merchant||''}</td><td class="num">${r.db?fmt2(r.db):''}</td>
     <td class="num cr">${r.cr?fmt2(r.cr):''}</td><td><span class="tag">${r.sub1||'—'}</span></td></tr>`).join('');
   document.getElementById('txCount').textContent=rows.length+' rows';
+  const tDb=sum(rows,'db'), tCr=sum(rows,'cr');
+  document.getElementById('txTotals').innerHTML=
+    `<span>Total Debit <b class="red">${fmt2(tDb)}</b></span>`+
+    `<span>Total Credit <b class="green">${fmt2(tCr)}</b></span>`+
+    `<span>Net <b>${fmt2(tDb-tCr)}</b></span>`;
 }
 
 /* ---------- EXPORT: CC_Mastersheet workbook ---------- */

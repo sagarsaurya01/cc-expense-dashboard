@@ -158,3 +158,11 @@ code{background:var(--cream);padding:1px 6px;border-radius:5px;font-family:var(-
   padding:11px 18px;border-top:1px solid var(--line2)}
 .stmtname{font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .stmtmeta{color:var(--muted);font-size:12px;white-space:nowrap}
+
+/* ---------- Transactions totals + clickable coverage ---------- */
+.txtotals{display:flex;gap:26px;padding:8px 16px 12px;border-bottom:1px solid var(--line2);
+  font-size:13px;color:var(--muted)}
+.txtotals b{font-size:14px;margin-left:5px}
+.txtotals .red{color:var(--red)} .txtotals .green{color:var(--green)}
+.cov .cell.have{cursor:pointer;transition:transform .08s,box-shadow .08s}
+.cov .cell.have:hover{transform:translateY(-1px);box-shadow:0 2px 8px rgba(15,34,66,.22)}
