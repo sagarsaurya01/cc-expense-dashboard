@@ -58,13 +58,39 @@ function renderReview(){
 
   el.querySelectorAll('.mrow').forEach(row=>{
     const key=row.dataset.key;
-    row.querySelector('.ok').onclick=()=>{
-      if(REVIEWED[key]) delete REVIEWED[key];
-      else REVIEWED[key]=row.querySelector('.selCat').value;
+    row.querySelector('.ok').onclick=async ()=>{
+      const btn=row.querySelector('.ok');
+      btn.disabled=true;
+      try{
+        if(REVIEWED[key]){
+          delete REVIEWED[key];
+          const { error }=await sb.from('rules').delete().eq('keyword',key);
+          if(error) throw error;
+        }else{
+          const cat=row.querySelector('.selCat').value;
+          REVIEWED[key]=cat;
+          const { error }=await sb.from('rules').upsert({keyword:key,sub1:cat},{onConflict:'keyword'});
+          if(error) throw error;
+        }
+      }catch(e){
+        console.error('save rule failed',e); alert('Could not save: '+(e.message||e));
+        // revert optimistic change
+        if(REVIEWED[key]) delete REVIEWED[key]; else REVIEWED[key]=row.querySelector('.selCat').value;
+      }
       renderReview();
     };
-    row.querySelector('.selCat').onchange=e=>{ if(REVIEWED[key]) REVIEWED[key]=e.target.value; };
+    row.querySelector('.selCat').onchange=async e=>{
+      if(REVIEWED[key]){ REVIEWED[key]=e.target.value;
+        await sb.from('rules').upsert({keyword:key,sub1:e.target.value},{onConflict:'keyword'}); }
+    };
   });
+}
+
+/* ---------- approvals persistence ---------- */
+async function loadRules(){
+  const { data, error }=await sb.from('rules').select('keyword,sub1');
+  if(error){ console.error('loadRules',error); return; }
+  (data||[]).forEach(r=>{ if(r.keyword) REVIEWED[r.keyword]=r.sub1||'Other'; });
 }
 
 /* ---------- COVERAGE grid ---------- */
@@ -113,6 +139,52 @@ function renderTx(){
   document.getElementById('txCount').textContent=rows.length+' rows';
 }
 
+/* ---------- EXPORT: CC_Mastersheet workbook ---------- */
+function finalCat(r){ return REVIEWED[merchantKey(r.merchant)] || r.sub1 || 'Other'; }
+const safeSheet = s => String(s||'Sheet').replace(/[\\\/\?\*\[\]:]/g,' ').trim().slice(0,31) || 'Sheet';
+function lineRow(r){
+  return {Date:r.date||'', Card:r.card||'', Month:r.month||'', Merchant:r.merchant||'',
+    Debit:Number(r.db)||0, Credit:Number(r.cr)||0, Category:finalCat(r),
+    'Cost Centre':r.cost_centre||'', Person:r.person||''};
+}
+function exportWorkbook(){
+  if(typeof XLSX==='undefined'){ alert('Export library still loading — try again in a moment.'); return; }
+  if(!ALL.length){ alert('No transactions to export.'); return; }
+  const wb=XLSX.utils.book_new();
+
+  // 1) Master — every line with its final category
+  const master=[...ALL].sort((a,b)=>String(a.card).localeCompare(String(b.card))
+      ||monthKey(a.month)-monthKey(b.month)||String(a.date).localeCompare(String(b.date)));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(master.map(lineRow)), 'Master');
+
+  // 2) By Card summary
+  const byCard={};
+  ALL.forEach(r=>{const c=r.card||'(none)';(byCard[c]=byCard[c]||{Spend:0,Paid:0,Rows:0});
+    byCard[c].Spend+=Number(r.db)||0; byCard[c].Paid+=Number(r.cr)||0; byCard[c].Rows++;});
+  const cardSum=Object.entries(byCard).sort((a,b)=>b[1].Spend-a[1].Spend)
+    .map(([Card,v])=>({Card,Spend:Math.round(v.Spend),Paid:Math.round(v.Paid),Net:Math.round(v.Spend-v.Paid),Rows:v.Rows}));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(cardSum), 'By Card');
+
+  // 3) By Month summary
+  const byMonth={};
+  ALL.forEach(r=>{const m=r.month||'(none)';(byMonth[m]=byMonth[m]||{Spend:0,Paid:0,Rows:0});
+    byMonth[m].Spend+=Number(r.db)||0; byMonth[m].Paid+=Number(r.cr)||0; byMonth[m].Rows++;});
+  const monSum=Object.entries(byMonth).sort((a,b)=>monthKey(a[0])-monthKey(b[0]))
+    .map(([Month,v])=>({Month,Spend:Math.round(v.Spend),Paid:Math.round(v.Paid),Net:Math.round(v.Spend-v.Paid),Rows:v.Rows}));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(monSum), 'By Month');
+
+  // 4) One sheet per card
+  [...new Set(ALL.map(r=>r.card))].filter(Boolean).sort().forEach(card=>{
+    const rows=ALL.filter(r=>r.card===card)
+      .sort((a,b)=>monthKey(a.month)-monthKey(b.month)||String(a.date).localeCompare(String(b.date)))
+      .map(lineRow);
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), safeSheet(card));
+  });
+
+  const d=new Date().toISOString().slice(0,10);
+  XLSX.writeFile(wb, `CC_Mastersheet_${d}.xlsx`);
+}
+
 /* ---------- nav ---------- */
 const TITLES={
   review:['Review & sort','Confirm the category once per merchant — it applies to every matching line.'],
@@ -137,6 +209,7 @@ function opt(id,vals,label){document.getElementById(id).innerHTML=
 
 async function init(){
   ALL=await loadTransactions();
+  await loadRules();
   const months=[...new Set(ALL.map(r=>r.month))].sort((a,b)=>monthKey(a)-monthKey(b));
   const cards=[...new Set(ALL.map(r=>r.card))].sort();
   const cats=[...new Set(ALL.map(r=>r.sub1).filter(Boolean))].sort();
@@ -147,7 +220,7 @@ async function init(){
   document.getElementById('fCard').onchange=e=>{TX.card=e.target.value;renderTx();};
   document.getElementById('fCat').onchange =e=>{TX.cat =e.target.value;renderTx();};
   document.querySelectorAll('.rail a').forEach(a=>a.onclick=()=>go(a.dataset.view));
-  document.getElementById('exportBtn').onclick=()=>alert('Export → builds the CC_Mastersheet workbook (per-card + monthly + master). Wired to the engine in the next step.');
+  document.getElementById('exportBtn').onclick=exportWorkbook;
 
   // upload page
   const drop=document.getElementById('drop'),input=document.getElementById('file'),fl=document.getElementById('filelist');
