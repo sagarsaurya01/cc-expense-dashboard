@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Upload Statements — Card Expense Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div class="wrap">
+
+  <div class="top">
+    <div class="brand">
+      <div class="dot">₹</div>
+      <div>
+        <h1>Upload Statements</h1>
+        <p>Drop card statements here — the engine sorts them into the worksheet</p>
+      </div>
+    </div>
+    <div class="nav">
+      <a href="index.html">Dashboard</a>
+      <a class="on" href="upload.html">Upload</a>
+    </div>
+  </div>
+
+  <div class="drop" id="drop">
+    <h2>Drop statement files</h2>
+    <p>PDF, Excel or image — any card (HDFC, ICICI, Axis, SBI, Amex, RBL)</p>
+    <input type="file" id="file" multiple hidden
+           accept=".pdf,.xlsx,.xls,.csv,.png,.jpg,.jpeg">
+    <button class="btn" id="pick">Choose files</button>
+  </div>
+
+  <div class="filelist" id="filelist"></div>
+
+  <div class="note">
+    <b>Local build (Phase 1):</b> files are listed here and queued. In the live version each
+    file uploads to Supabase Storage and a row is written to the <code>uploads</code> table;
+    the PC engine then parses &amp; sorts it and writes the result back, which this dashboard reads.
+  </div>
+
+</div>
+<script>
+const drop=document.getElementById('drop');
+const input=document.getElementById('file');
+const list=document.getElementById('filelist');
+const queue=JSON.parse(localStorage.getItem('cc_queue')||'[]');
+
+function render(){
+  list.innerHTML = queue.map(f=>`
+    <div class="filerow">
+      <div><b>${f.name}</b></div>
+      <div class="meta">${f.size} · queued ${f.at}</div>
+    </div>`).join('');
+  localStorage.setItem('cc_queue', JSON.stringify(queue));
+}
+function add(files){
+  [...files].forEach(f=>queue.unshift({
+    name:f.name, size:(f.size/1024).toFixed(0)+' KB',
+    at:new Date().toLocaleString('en-IN')
+  }));
+  render();
+}
+document.getElementById('pick').onclick=()=>input.click();
+input.onchange=e=>add(e.target.files);
+drop.ondragover=e=>{e.preventDefault();drop.classList.add('hot');};
+drop.ondragleave=()=>drop.classList.remove('hot');
+drop.ondrop=e=>{e.preventDefault();drop.classList.remove('hot');add(e.dataTransfer.files);};
+render();
+</script>
+</body>
+</html>

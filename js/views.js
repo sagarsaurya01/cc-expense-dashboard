@@ -1,0 +1,178 @@
+let ALL = [];
+let MONTH = '';
+const REVIEWED = {};              // merchantKey -> chosen category (approved)
+const CATS = ['Food','Travel','Subscription','Shopping','Fuel','Medical','Telecom',
+  'Electricity','Card Fees','Upgrad','EMI','Business','Insurance','Health','Payment','Refund','Other'];
+
+/* ---------- helpers ---------- */
+const sum = (rows,f)=>rows.reduce((s,r)=>s+(Number(r[f])||0),0);
+function merchantKey(m){
+  const t=String(m||'').toUpperCase().replace(/[^A-Z0-9 ]/g,' ').trim().split(/\s+/);
+  return (t[0]||'(blank)')+(t[1]&&t[1].length>2?' '+t[1]:'');  // brand = first 1-2 tokens
+}
+function guessCat(rows){
+  const c={}; rows.forEach(r=>{const k=r.sub1||'Other';c[k]=(c[k]||0)+1;});
+  return Object.entries(c).sort((a,b)=>b[1]-a[1])[0][0];
+}
+function monthRows(){ return MONTH ? ALL.filter(r=>r.month===MONTH) : ALL; }
+
+/* ---------- KPIs ---------- */
+function kpis(rows, pending){
+  const db=sum(rows,'db'), cr=sum(rows,'cr');
+  k('k-spend',fmt2(db)); k('k-paid',fmt2(cr)); k('k-net',fmt2(db-cr));
+  k('k-review',pending); k('k-review-d',pending===1?'merchant to confirm':'merchants to confirm');
+  document.getElementById('rev-badge').textContent=pending;
+  document.getElementById('rev-badge').style.display = pending? 'grid':'none';
+}
+const k=(id,v)=>document.getElementById(id).textContent=v;
+
+/* ---------- REVIEW by merchant ---------- */
+function renderReview(){
+  const rows=monthRows();
+  const groups={};
+  rows.forEach(r=>{ if(!(Number(r.db)>0)) return;         // review spend lines
+    const key=merchantKey(r.merchant); (groups[key]=groups[key]||[]).push(r); });
+  const list=Object.entries(groups)
+    .map(([key,rs])=>({key,rs,total:sum(rs,'db'),cnt:rs.length,cat:REVIEWED[key]||guessCat(rs),
+       conf: rs.length>=4?'hi':(rs.length>=2?'mid':'lo')}))
+    .sort((a,b)=>(!!REVIEWED[a.key]-!!REVIEWED[b.key]) || b.total-a.total);
+
+  const pending=list.filter(g=>!REVIEWED[g.key]).length;
+  const done=list.length-pending;
+  kpis(rows,pending);
+  document.getElementById('rev-count').textContent=`${done} of ${list.length} merchants reviewed · ${rows.length} lines`;
+  document.getElementById('rev-prog').style.width=(list.length?done/list.length*100:0)+'%';
+
+  const el=document.getElementById('merchantList');
+  el.innerHTML=list.map(g=>{
+    const opts=CATS.map(c=>`<option ${c===g.cat?'selected':''}>${c}</option>`).join('');
+    const ex=g.rs[0].merchant;
+    return `<div class="mrow ${REVIEWED[g.key]?'done':''}" data-key="${g.key}">
+      <div class="mname"><span class="conf ${g.conf}"></span>${g.key}
+        <small title="${ex}">${ex}</small></div>
+      <div class="cnt">${g.cnt}×</div>
+      <div class="amt">${fmt2(g.total)}</div>
+      <select class="selCat">${opts}</select>
+      <button class="ok">${REVIEWED[g.key]?'✓ Approved':'Approve'}</button>
+    </div>`;}).join('');
+
+  el.querySelectorAll('.mrow').forEach(row=>{
+    const key=row.dataset.key;
+    row.querySelector('.ok').onclick=()=>{
+      if(REVIEWED[key]) delete REVIEWED[key];
+      else REVIEWED[key]=row.querySelector('.selCat').value;
+      renderReview();
+    };
+    row.querySelector('.selCat').onchange=e=>{ if(REVIEWED[key]) REVIEWED[key]=e.target.value; };
+  });
+}
+
+/* ---------- COVERAGE grid ---------- */
+function renderCoverage(){
+  const cards=[...new Set(ALL.map(r=>r.card))].sort();
+  const months=[...new Set(ALL.map(r=>r.month))].sort((a,b)=>monthKey(a)-monthKey(b));
+  let h='<table><thead><tr><th class="card">Card</th>'+
+    months.map(m=>`<th>${m}</th>`).join('')+'</tr></thead><tbody>';
+  cards.forEach(c=>{
+    h+=`<tr><td class="card">${c}</td>`;
+    months.forEach(m=>{
+      const n=ALL.filter(r=>r.card===c&&r.month===m).length;
+      h+=`<td><div class="cell ${n?'have':'none'}" title="${c} ${m}: ${n} rows">${n||''}</div></td>`;
+    });
+    h+='</tr>';
+  });
+  document.getElementById('covGrid').innerHTML=h+'</tbody></table>';
+}
+
+/* ---------- RECONCILE ---------- */
+function renderReconcile(){
+  const rows=monthRows();
+  const by={};
+  rows.forEach(r=>{(by[r.card]=by[r.card]||{db:0,cr:0,n:0,name:r.sub2||''}).db+=Number(r.db)||0;
+    by[r.card].cr+=Number(r.cr)||0; by[r.card].n++;});
+  const list=Object.entries(by).sort((a,b)=>b[1].db-a[1].db);
+  document.getElementById('reconBody').innerHTML=list.map(([card,v])=>{
+    const net=v.db-v.cr;
+    return `<tr><td><span class="pill">${card}</span></td><td>${v.name||''}</td>
+      <td class="num">${fmt2(v.db)}</td><td class="num cr">${v.cr?fmt2(v.cr):'—'}</td>
+      <td class="num net" style="color:${net>=0?'var(--ink)':'var(--green)'}">${fmt2(net)}</td>
+      <td class="num">${v.n}</td></tr>`;}).join('');
+}
+
+/* ---------- TRANSACTIONS ---------- */
+let TX={card:'',cat:''};
+function renderTx(){
+  let rows=monthRows();
+  if(TX.card) rows=rows.filter(r=>r.card===TX.card);
+  if(TX.cat)  rows=rows.filter(r=>(r.sub1||'')===TX.cat);
+  rows=[...rows].sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  document.getElementById('txBody').innerHTML=rows.slice(0,400).map(r=>`
+    <tr><td class="mono">${r.date||''}</td><td><span class="pill">${r.card}</span></td>
+    <td>${r.merchant||''}</td><td class="num">${r.db?fmt2(r.db):''}</td>
+    <td class="num cr">${r.cr?fmt2(r.cr):''}</td><td><span class="tag">${r.sub1||'—'}</span></td></tr>`).join('');
+  document.getElementById('txCount').textContent=rows.length+' rows';
+}
+
+/* ---------- nav ---------- */
+const TITLES={
+  review:['Review & sort','Confirm the category once per merchant — it applies to every matching line.'],
+  coverage:['Statement coverage','Which card-months we have, and which are missing.'],
+  reconcile:['Reconcile','Spend vs payments per card, net to net.'],
+  transactions:['Transactions','Every sorted line. Filter by card or category.'],
+  upload:['Upload statements','Drop any card statement — the engine sorts it into the worksheet.']
+};
+function go(view){
+  document.querySelectorAll('.rail a').forEach(a=>a.classList.toggle('on',a.dataset.view===view));
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+view));
+  document.getElementById('pg-title').textContent=TITLES[view][0];
+  document.getElementById('pg-sub').textContent=TITLES[view][1];
+  if(view==='coverage')renderCoverage();
+  if(view==='reconcile')renderReconcile();
+  if(view==='transactions')renderTx();
+}
+
+/* ---------- init ---------- */
+function opt(id,vals,label){document.getElementById(id).innerHTML=
+  [`<option value="">${label}</option>`].concat(vals.map(v=>`<option>${v}</option>`)).join('');}
+
+async function init(){
+  ALL=await loadTransactions();
+  const months=[...new Set(ALL.map(r=>r.month))].sort((a,b)=>monthKey(a)-monthKey(b));
+  const cards=[...new Set(ALL.map(r=>r.card))].sort();
+  const cats=[...new Set(ALL.map(r=>r.sub1).filter(Boolean))].sort();
+  opt('fMonth',months,'All months'); opt('fCard',cards,'All cards'); opt('fCat',cats,'All categories');
+  document.getElementById('fMonth').onchange=e=>{MONTH=e.target.value;renderReview();
+    if(document.getElementById('v-reconcile').classList.contains('on'))renderReconcile();
+    if(document.getElementById('v-transactions').classList.contains('on'))renderTx();};
+  document.getElementById('fCard').onchange=e=>{TX.card=e.target.value;renderTx();};
+  document.getElementById('fCat').onchange =e=>{TX.cat =e.target.value;renderTx();};
+  document.querySelectorAll('.rail a').forEach(a=>a.onclick=()=>go(a.dataset.view));
+  document.getElementById('exportBtn').onclick=()=>alert('Export → builds the CC_Mastersheet workbook (per-card + monthly + master). Wired to the engine in the next step.');
+
+  // upload page
+  const drop=document.getElementById('drop'),input=document.getElementById('file'),fl=document.getElementById('filelist');
+  const q=[];
+  const draw=()=>fl.innerHTML=q.map(f=>`<div class="filerow"><b>${f.n}</b>
+    <span class="mono" style="color:${f.ok===false?'var(--red)':'var(--muted)'};font-size:12px">${f.s} · ${f.msg||f.t}</span></div>`).join('');
+  async function uploadOne(f){
+    const item={n:f.name,s:(f.size/1024).toFixed(0)+' KB',t:new Date().toLocaleString('en-IN'),msg:'uploading…'};
+    q.unshift(item); draw();
+    const path=Date.now()+'_'+f.name.replace(/[^\w.\-]+/g,'_');
+    const { error }=await sb.storage.from('statements').upload(path,f,{upsert:false});
+    if(error){ item.ok=false; item.msg='failed: '+error.message; draw(); return; }
+    await sb.from('uploads').insert({file_path:path,file_name:f.name,status:'pending'});
+    item.ok=true; item.msg='uploaded · pending sort'; draw();
+  }
+  const add=fs=>{[...fs].forEach(uploadOne);};
+  document.getElementById('pick').onclick=()=>input.click();
+  input.onchange=e=>add(e.target.files);
+  drop.ondragover=e=>{e.preventDefault();drop.classList.add('hot');};
+  drop.ondragleave=()=>drop.classList.remove('hot');
+  drop.ondrop=e=>{e.preventDefault();drop.classList.remove('hot');add(e.dataTransfer.files);};
+
+  renderReview();
+}
+document.addEventListener('DOMContentLoaded', async ()=>{
+  await requireAuth();   // shows the login form; resolves once signed in
+  init();
+});

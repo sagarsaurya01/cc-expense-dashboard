@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Card Expense Workstation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div class="app">
+
+  <!-- left rail -->
+  <nav class="rail">
+    <div class="brand">
+      <div class="logo">₹</div>
+      <div><b>Card Expense</b><span>Sorting workstation</span></div>
+    </div>
+
+    <div class="lab">Workflow</div>
+    <a class="on" data-view="review">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      <span class="lbl">Review</span><span class="badge" id="rev-badge">0</span></a>
+    <a data-view="coverage">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+      <span class="lbl">Coverage</span></a>
+    <a data-view="reconcile">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/><circle cx="8" cy="6" r="2" fill="currentColor"/><circle cx="16" cy="12" r="2" fill="currentColor"/><circle cx="7" cy="18" r="2" fill="currentColor"/></svg>
+      <span class="lbl">Reconcile</span></a>
+    <a data-view="transactions">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+      <span class="lbl">Transactions</span></a>
+
+    <div class="lab">Input</div>
+    <a data-view="upload">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      <span class="lbl">Upload</span></a>
+
+    <div class="foot">FY 2026-27 · live</div>
+  </nav>
+
+  <main class="main">
+    <div class="pagehead">
+      <div>
+        <h1 id="pg-title">Review &amp; sort</h1>
+        <div class="sub" id="pg-sub">Confirm the category once per merchant — it applies to every matching line.</div>
+      </div>
+      <div class="toolbar">
+        <select id="fMonth"></select>
+        <button class="btn gold" id="exportBtn">⬇ Export worksheet</button>
+      </div>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi"><div class="k">Total Spend</div><div class="v red" id="k-spend">—</div><div class="d">debits across cards</div></div>
+      <div class="kpi"><div class="k">Payments / Credits</div><div class="v green" id="k-paid">—</div><div class="d">received &amp; refunds</div></div>
+      <div class="kpi"><div class="k">Net Outgo</div><div class="v" id="k-net">—</div><div class="d">spend minus payments</div></div>
+      <div class="kpi attn"><div class="k">Needs your review</div><div class="v" id="k-review">—</div><div class="d" id="k-review-d">merchants to confirm</div></div>
+    </div>
+
+    <!-- REVIEW -->
+    <section class="view on" id="v-review">
+      <div class="panel">
+        <header><h2>Review by merchant</h2><span class="hint" id="rev-count"></span></header>
+        <div class="progress"><div class="f" id="rev-prog" style="width:0%"></div></div>
+        <div class="body" id="merchantList"></div>
+      </div>
+    </section>
+
+    <!-- COVERAGE -->
+    <section class="view" id="v-coverage">
+      <div class="panel">
+        <header><h2>Statement coverage</h2><span class="hint">Green = we have data for that card &amp; month</span></header>
+        <div class="cov" id="covGrid"></div>
+      </div>
+    </section>
+
+    <!-- RECONCILE -->
+    <section class="view" id="v-reconcile">
+      <div class="panel">
+        <header><h2>Per-card reconciliation</h2><span class="hint">Spend vs payments, net to net</span></header>
+        <div class="body"><table class="grid"><thead><tr>
+          <th>Card</th><th>Name</th><th style="text-align:right">Spend (Db)</th>
+          <th style="text-align:right">Paid (Cr)</th><th style="text-align:right">Net</th><th style="text-align:right">Rows</th>
+        </tr></thead><tbody id="reconBody"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- TRANSACTIONS -->
+    <section class="view" id="v-transactions">
+      <div class="panel">
+        <header><h2>Transactions</h2><span class="hint"><span id="txCount"></span></span></header>
+        <div class="toolbar" style="padding:10px 16px 2px"><select id="fCard"></select><select id="fCat"></select></div>
+        <div class="scroll"><table class="grid"><thead><tr>
+          <th>Date</th><th>Card</th><th>Merchant</th><th style="text-align:right">Debit</th>
+          <th style="text-align:right">Credit</th><th>Category</th>
+        </tr></thead><tbody id="txBody"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- UPLOAD -->
+    <section class="view" id="v-upload">
+      <div class="panel"><div class="body">
+        <div class="drop" id="drop">
+          <h2>Drop statement files</h2>
+          <p>PDF, Excel or image — any card. The engine parses &amp; sorts them.</p>
+          <input type="file" id="file" multiple hidden accept=".pdf,.xlsx,.xls,.csv,.png,.jpg,.jpeg">
+          <button class="btn" style="margin-top:16px" id="pick">Choose files</button>
+        </div>
+        <div id="filelist"></div>
+        <div class="note"><b>Each file uploads to Supabase</b> (the <code>statements</code> store) and is marked
+        <i>pending</i>. The PC engine then parses &amp; sorts it, and the data screens fill automatically.</div>
+      </div></div>
+    </section>
+
+  </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="js/supabase.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/data.js"></script>
+<script src="js/views.js"></script>
+</body>
+</html>

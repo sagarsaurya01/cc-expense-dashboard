@@ -1,0 +1,147 @@
+/* Card Expense Workstation — light, premium, AIOS palette */
+:root{
+  --navy:#0f2242; --navy2:#1b3566; --ink:#17233a; --muted:#6b7890;
+  --cream:#f6f2e9; --paper:#ffffff; --line:#e7e2d6; --line2:#eef0f4;
+  --blue:#2f6df6; --blue-soft:#eaf1ff;
+  --gold:#c8962a; --gold-soft:#fbf1d8;
+  --green:#1f9d64; --green-soft:#e4f6ec;
+  --red:#d84b4b; --red-soft:#fceaea;
+  --rail:214px; --head:#f0e0ba;
+  --mono:'Space Mono',ui-monospace,Consolas,monospace;
+  --disp:'Space Grotesk',system-ui,sans-serif;
+  --body:'Inter',system-ui,sans-serif;
+  --shadow:0 1px 2px rgba(15,34,66,.05),0 8px 24px rgba(15,34,66,.06);
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--cream);color:var(--ink);font-family:var(--body);font-size:14px;line-height:1.5}
+h1,h2,h3,h4{font-family:var(--disp);letter-spacing:-.02em;margin:0}
+button{font-family:var(--body);cursor:pointer}
+.mono{font-family:var(--mono)}
+
+/* ---- app shell: left rail + main ---- */
+.app{display:grid;grid-template-columns:var(--rail) 1fr;min-height:100vh}
+.rail{background:var(--navy);display:flex;flex-direction:column;gap:3px;padding:20px 14px;position:sticky;top:0;height:100vh}
+.rail .brand{display:flex;align-items:center;gap:11px;padding:0 6px 20px;margin-bottom:8px;border-bottom:1px solid rgba(255,255,255,.08)}
+.rail .logo{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,var(--gold),#e7b84e);
+  display:grid;place-items:center;font-family:var(--disp);font-weight:700;color:var(--navy);font-size:19px;flex:none}
+.rail .brand b{font-family:var(--disp);color:#fff;font-size:15px;font-weight:600;line-height:1.15;letter-spacing:-.01em}
+.rail .brand span{display:block;color:#8ea2c4;font-size:10.5px;font-weight:500}
+.rail .lab{color:#6f82a6;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;padding:12px 10px 5px}
+.rail a{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:11px;color:#b7c4db;position:relative;font-size:14px;font-weight:500}
+.rail a svg{width:19px;height:19px;flex:none}
+.rail a:hover{background:var(--navy2);color:#fff}
+.rail a.on{background:#fff;color:var(--navy);font-weight:600}
+.rail a .lbl{flex:1}
+.rail .foot{margin-top:auto;color:#6f82a6;font-size:11px;padding:10px;border-top:1px solid rgba(255,255,255,.08)}
+.rail .badge{min-width:20px;height:20px;border-radius:10px;background:var(--red);
+  color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;padding:0 5px}
+.rail a.on .badge{background:var(--red)}
+
+.main{padding:26px 40px 70px;max-width:none;width:100%}
+.pagehead{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:22px;flex-wrap:wrap;gap:14px}
+.pagehead h1{font-size:26px}
+.pagehead .sub{color:var(--muted);font-size:13.5px;margin-top:3px}
+.toolbar{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+select{background:var(--paper);border:1px solid var(--line);border-radius:9px;padding:9px 12px;font-size:13px;color:var(--ink);font-weight:500}
+.btn{background:var(--navy);color:#fff;border:0;border-radius:10px;padding:10px 16px;font-weight:600;font-size:13.5px;display:inline-flex;gap:8px;align-items:center}
+.btn:hover{background:var(--navy2)}
+.btn.gold{background:var(--gold);color:#fff}.btn.gold:hover{filter:brightness(1.05)}
+.btn.ghost{background:var(--paper);color:var(--ink);border:1px solid var(--line)}
+
+/* ---- KPI strip ---- */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-bottom:24px}
+.kpi{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:16px 18px;box-shadow:var(--shadow)}
+.kpi .k{color:var(--muted);font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.kpi .v{font-family:var(--disp);font-size:26px;font-weight:600;margin-top:7px;letter-spacing:-.02em}
+.kpi .d{font-size:12px;margin-top:3px;color:var(--muted)}
+.kpi.attn{background:var(--gold-soft);border-color:#ebd79b}
+.kpi.attn .v{color:var(--gold)}
+.v.red{color:var(--red)}.v.green{color:var(--green)}
+
+/* ---- panels ---- */
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);margin-bottom:20px;overflow:hidden}
+.panel>header{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--line2)}
+.panel>header h2{font-size:16px}
+.panel>header .hint{color:var(--muted);font-size:12.5px}
+.panel .body{padding:6px 10px 10px}
+
+.view{display:none}.view.on{display:block}
+
+/* ---- merchant review cards ---- */
+.progress{height:8px;background:var(--line2);border-radius:5px;overflow:hidden;margin:2px 20px 14px;max-width:360px}
+.progress .f{height:100%;background:var(--green);border-radius:5px;transition:.3s}
+.mrow{display:grid;grid-template-columns:1fr 90px 120px 190px 108px;align-items:center;gap:14px;
+  padding:13px 16px;border:1px solid var(--line);border-radius:13px;margin:8px 10px;background:var(--paper);transition:.12s}
+.mrow:hover{border-color:#d5cdb8;background:#fffdf8}
+.mrow.done{opacity:.55;background:var(--green-soft);border-color:#cde9d6}
+.mrow .mname{font-weight:600;font-size:14.5px;display:flex;align-items:center;gap:8px}
+.mrow .mname small{display:block;color:var(--muted);font-weight:400;font-size:11.5px;margin-top:2px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mrow .cnt{font-family:var(--mono);font-size:13px;color:var(--muted);text-align:center}
+.mrow .amt{font-family:var(--mono);font-size:14px;font-weight:700;text-align:right}
+.mrow select{width:100%;font-size:12.5px;padding:8px 9px}
+.mrow .ok{background:var(--green);color:#fff;border:0;border-radius:9px;padding:9px 0;font-weight:600;font-size:13px;width:100%}
+.mrow.done .ok{background:#fff;color:var(--green);border:1px solid var(--green)}
+.conf{display:inline-block;width:8px;height:8px;border-radius:50%}
+.conf.hi{background:var(--green)}.conf.mid{background:var(--gold)}.conf.lo{background:var(--red)}
+
+/* ---- coverage grid ---- */
+.cov{overflow:auto;padding:4px 16px 14px}
+.cov table{border-collapse:separate;border-spacing:4px}
+.cov th{font-size:11px;color:var(--muted);font-weight:600;padding:4px 6px;text-align:center;white-space:nowrap}
+.cov td.card{font-weight:600;font-size:12.5px;text-align:left;white-space:nowrap;padding-right:10px}
+.cov .cell{width:40px;height:30px;border-radius:7px;display:grid;place-items:center;font-size:10.5px;font-family:var(--mono);color:#fff}
+.cell.have{background:var(--green)}.cell.none{background:var(--line2);color:var(--muted)}
+.cell.have:hover{outline:2px solid var(--navy)}
+
+/* ---- tables ---- */
+table.grid{width:100%;border-collapse:collapse}
+.grid th{text-align:left;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.04em;padding:9px 12px;border-bottom:1px solid var(--line)}
+.grid td{padding:10px 12px;border-bottom:1px solid var(--line2);font-size:13px}
+.grid td.num{font-family:var(--mono);text-align:right}
+.grid td.num.cr{color:var(--green)} .grid td.num.net{font-weight:700}
+.grid tr:hover td{background:#fffdf8}
+.scroll{max-height:540px;overflow:auto}
+.pill{display:inline-block;padding:2px 9px;border-radius:30px;font-size:11px;font-weight:600;background:var(--blue-soft);color:var(--blue)}
+.tag{display:inline-block;padding:2px 9px;border-radius:30px;font-size:11px;font-weight:600;background:var(--cream);color:var(--muted);border:1px solid var(--line)}
+
+/* ---- upload ---- */
+.drop{border:2.5px dashed var(--line);border-radius:18px;padding:52px;text-align:center;background:var(--paper);margin:0 10px}
+.drop.hot{border-color:var(--blue);background:var(--blue-soft)}
+.drop h2{font-size:22px;margin-bottom:6px}.drop p{color:var(--muted);margin:0}
+.filerow{display:flex;justify-content:space-between;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:8px 10px}
+.note{background:var(--gold-soft);border:1px solid #ebd79b;border-radius:12px;padding:13px 16px;color:#7a5c17;font-size:12.5px;margin:14px 10px}
+code{background:var(--cream);padding:1px 6px;border-radius:5px;font-family:var(--mono);font-size:12px}
+
+@media(max-width:860px){
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .mrow{grid-template-columns:1fr 70px 150px;grid-row-gap:8px}
+  .mrow .amt{grid-column:3}.mrow select{grid-column:1/3}.mrow .ok{grid-column:3}
+}
+
+/* ---- login gate ---- */
+#loginOverlay{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;
+  background:linear-gradient(135deg,var(--navy),var(--navy2));padding:20px}
+#loginOverlay .loginCard{background:var(--paper);border-radius:20px;box-shadow:0 24px 60px rgba(8,18,40,.4);
+  padding:34px 32px;width:100%;max-width:360px;text-align:center}
+#loginOverlay .loginLogo{width:52px;height:52px;border-radius:15px;margin:0 auto 14px;
+  background:linear-gradient(135deg,var(--gold),#e7b84e);display:grid;place-items:center;
+  font-family:var(--disp);font-weight:700;color:var(--navy);font-size:26px}
+#loginOverlay h2{font-family:var(--disp);font-size:22px;color:var(--ink)}
+#loginOverlay p{color:var(--muted);font-size:13px;margin:6px 0 20px}
+#loginOverlay form{display:flex;flex-direction:column;gap:10px}
+#loginOverlay input{border:1px solid var(--line);border-radius:11px;padding:12px 14px;font-size:14px;
+  color:var(--ink);background:var(--cream);font-family:var(--body)}
+#loginOverlay input:focus{outline:none;border-color:var(--blue);background:#fff;box-shadow:0 0 0 3px var(--blue-soft)}
+#loginOverlay button{background:var(--navy);color:#fff;border:0;border-radius:11px;padding:12px 0;
+  font-size:14px;font-weight:600;margin-top:4px}
+#loginOverlay button:hover{background:var(--navy2)}
+#loginOverlay button:disabled{opacity:.6;cursor:default}
+#loginOverlay .loginErr{color:var(--red);font-size:12.5px;min-height:16px;margin-top:2px}
+
+/* ---- rail foot: who + sign out ---- */
+.rail .foot #whoami{display:block;color:#b7c4db;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:6px}
+.rail .foot #logoutBtn{background:transparent;border:1px solid rgba(255,255,255,.18);color:#b7c4db;
+  border-radius:8px;padding:6px 10px;font-size:11px;font-weight:600;width:100%}
+.rail .foot #logoutBtn:hover{background:var(--navy2);color:#fff}

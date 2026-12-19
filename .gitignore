@@ -1,0 +1,10 @@
+# secrets & local-only — never push
+supabase/credentials.local.txt
+supabase/.dbpass.tmp
+engine/.env
+.env
+*.local
+
+# real card data stays in Supabase, not the repo
+data/transactions.json
+data/inbox/
