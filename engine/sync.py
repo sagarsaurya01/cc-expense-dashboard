@@ -14,10 +14,11 @@ Config comes from engine/.env (SUPABASE_URL, SUPABASE_SERVICE_KEY, CCSM_DIR).
 The service key stays on the PC and is never committed.
 """
 
-import os, sys, re, json, time, datetime, importlib.util, pathlib, tempfile
+import os, sys, re, json, time, datetime, pathlib, tempfile
 import requests
 
 HERE = pathlib.Path(__file__).parent.resolve()
+sys.path.insert(0, str(HERE))
 
 # ── config ──────────────────────────────────────────────────────────────────
 def load_env():
@@ -39,22 +40,16 @@ def load_env():
 ENV = load_env()
 URL = ENV.get("SUPABASE_URL", "").rstrip("/")
 KEY = ENV.get("SUPABASE_SERVICE_KEY", "")
-CCSM_DIR = ENV.get("CCSM_DIR", "")
 POLL = int(ENV.get("POLL_SECONDS", "120"))
+# optional PDF passwords for locked statements -> seen by parsers via os.environ
+if ENV.get("CC_PDF_PASSWORDS"):
+    os.environ["CC_PDF_PASSWORDS"] = ENV["CC_PDF_PASSWORDS"]
 
 H = {"apikey": KEY, "Authorization": "Bearer " + KEY}
 HJSON = {**H, "Content-Type": "application/json"}
 
-# ── import the proven parsers ───────────────────────────────────────────────
-def load_parsers():
-    path = pathlib.Path(CCSM_DIR) / "process_statements.py"
-    spec = importlib.util.spec_from_file_location("cc_parsers", path)
-    mod = importlib.util.module_from_spec(spec)
-    sys.modules["cc_parsers"] = mod
-    spec.loader.exec_module(mod)
-    return mod
-
-P = None  # set in main
+# ── parsers (self-contained module next to this file) ───────────────────────
+import parsers as P
 
 BANK_PARSER = {   # card-id prefix -> parser attr name
     "HDFC": "parse_hdfc", "AMEX": "parse_amex", "AXIS": "parse_axis",
@@ -203,10 +198,8 @@ def run_once():
 
 # ── entry ───────────────────────────────────────────────────────────────────
 def main():
-    global P
     if not URL or not KEY:
         sys.exit("Missing SUPABASE_URL / SUPABASE_SERVICE_KEY in engine/.env")
-    P = load_parsers()
 
     if "--file" in sys.argv:                    # local parse test, no DB
         fp = sys.argv[sys.argv.index("--file") + 1]
